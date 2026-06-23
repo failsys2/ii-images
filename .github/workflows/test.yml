@@ -1,0 +1,33 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  ui-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and start UI
+        run: |
+          cd ui
+          docker compose up -d --build
+
+      - name: Wait for UI
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8080/api/config && exit 0
+            sleep 2
+          done
+          exit 1
+
+      - name: Run tests in container
+        env:
+          UI_URL_LAN: http://127.0.0.1:8080
+        run: |
+          cd tests
+          docker compose build test
+          docker compose run --rm test

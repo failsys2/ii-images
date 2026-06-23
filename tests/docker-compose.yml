@@ -1,0 +1,7 @@
+services:
+  test:
+    build: .
+    network_mode: host
+    environment:
+      UI_URL_127: ${UI_URL_127:-http://127.0.0.1:8080}
+      UI_URL_LAN: ${UI_URL_LAN}

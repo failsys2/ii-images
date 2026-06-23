@@ -1,0 +1,8 @@
+models/
+output/
+gen/output/
+custom_nodes/
+.git/
+*.png
+prompts/
+gen/

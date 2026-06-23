@@ -1,0 +1,18 @@
+id: replace
+title: Заменить фон
+description: Портрет + описание нового фона
+type: comfy_replace
+comfy_url: http://127.0.0.1:8189
+container: comfyui-replace-server
+compose_dir: replace
+needs_image: true
+exclusive_group: comfy
+input_mount: /workspace/replace/input
+output_mount: /workspace/replace/output
+profiles:
+  fast: { label: Быстро, eta_min: 8 }
+  balanced: { label: Сбалансированно, eta_min: 15 }
+  quality: { label: Качество, eta_min: 25 }
+example_prompts:
+  - tropical beach at golden hour, warm backlight from above
+  - cyberpunk server room, blue LED ambient light

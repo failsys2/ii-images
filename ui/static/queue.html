@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Очередь — ii-images</title>
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div id="load-error" class="load-error hidden" role="alert"></div>
+
+  <header>
+    <img src="/static/logo.svg" alt="" width="36" height="36">
+    <div>
+      <h1><a href="/" class="link-back">← ii-images</a></h1>
+      <p class="muted">Очередь задач</p>
+    </div>
+    <div id="thermal" class="thermal ok">—°C</div>
+  </header>
+
+  <section>
+    <p id="queue-limit" class="muted"></p>
+
+    <h2>Сейчас выполняется</h2>
+    <div id="q-current" class="queue-card muted">Ничего</div>
+
+    <h2>В очереди</h2>
+    <ul id="q-waiting" class="queue-full"></ul>
+    <p id="q-waiting-empty" class="muted">Пусто</p>
+
+    <h2>Недавно</h2>
+    <ul id="q-recent" class="queue-full"></ul>
+  </section>
+
+  <script src="/static/queue.js"></script>
+</body>
+</html>

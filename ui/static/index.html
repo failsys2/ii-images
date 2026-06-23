@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ii-images</title>
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div id="load-error" class="load-error hidden" role="alert"></div>
+
+  <header>
+    <img src="/static/logo.svg" alt="" width="36" height="36">
+    <div>
+      <h1 id="site-title">ii-images</h1>
+      <p id="site-tagline" class="muted"></p>
+    </div>
+    <div id="thermal" class="thermal ok">—°C</div>
+  </header>
+
+  <nav id="module-tabs"></nav>
+
+  <main id="panel">
+    <div class="row-meta">
+      <span id="module-stats" class="muted"></span>
+    </div>
+
+    <div class="field">
+      <span class="field-label">Профиль</span>
+      <select id="profile"></select>
+      <span id="eta" class="muted"></span>
+    </div>
+
+    <div id="upload-wrap" class="hidden">
+      <label class="dropzone" id="dropzone">
+        <input type="file" id="file" accept="image/*" hidden>
+        <span id="file-label">Перетащи фото или нажми</span>
+      </label>
+      <img id="preview" class="hidden" alt="">
+    </div>
+
+    <div class="field">
+      <span class="field-label">Описание</span>
+      <textarea id="prompt" rows="4" placeholder="Что нарисовать или какой фон…"></textarea>
+    </div>
+
+    <div id="examples" class="chips"></div>
+
+    <div class="actions">
+      <button id="go" type="button">В очередь</button>
+      <button id="stop" type="button" class="btn-danger hidden">Остановить</button>
+    </div>
+
+    <label class="checkbox-row">
+      <input type="checkbox" id="wake-lock">
+      Не засыпать, пока идёт генерация
+    </label>
+
+    <p id="status" class="status muted"></p>
+  </main>
+
+  <section id="queue-panel">
+    <div class="section-head">
+      <h2>Очередь <span id="queue-count" class="badge">0</span></h2>
+      <a href="/queue">все задачи →</a>
+    </div>
+    <div id="queue-current" class="queue-current hidden">
+      <div class="queue-label">Сейчас</div>
+      <div id="queue-current-text" class="queue-prompt"></div>
+      <div id="queue-timer" class="queue-timer">0:00</div>
+    </div>
+    <ul id="queue-list" class="queue-list"></ul>
+    <p id="queue-empty" class="muted">Очередь пуста</p>
+  </section>
+
+  <section id="result-panel">
+    <h2>Результат</h2>
+    <p id="result-hint" class="muted">Здесь появится картинка, когда задача завершится. Можно листать вниз — мы прокрутим сюда.</p>
+    <figure id="result" class="hidden">
+      <img id="result-img" alt="result">
+      <figcaption><a id="download" download>Скачать</a></figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Недавние</h2>
+    <div id="gallery" class="gallery"></div>
+  </section>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

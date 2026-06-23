@@ -1,0 +1,15 @@
+services:
+  ii-images-ui:
+    container_name: ii-images-ui
+    build: .
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - WORKSPACE=/workspace
+      - SITE_CONFIG=/app/config/site.yaml
+    volumes:
+      - ..:/workspace
+      - ./config/site.yaml:/app/config/site.yaml:ro
+      - ./static:/app/static:ro
+      - /sys/class/hwmon:/sys/class/hwmon:ro
+      - /sys/class/thermal:/sys/class/thermal:ro

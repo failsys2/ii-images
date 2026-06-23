@@ -1,0 +1,26 @@
+services:
+  comfyui-replace:
+    container_name: comfyui-replace-server
+    image: ii-images-comfyui-server:latest
+    restart: unless-stopped
+    network_mode: host
+    entrypoint: ["python3", "main.py", "--listen", "0.0.0.0", "--port", "8189", "--cpu"]
+    deploy:
+      resources:
+        limits:
+          cpus: "${COMFY_CPU_LIMIT:-18.0}"
+    environment:
+      - http_proxy=${http_proxy:-}
+      - https_proxy=${https_proxy:-}
+      - HF_TOKEN=${HF_TOKEN:-}
+    volumes:
+      - ../models:/app/models
+      - ../custom_nodes:/app/custom_nodes
+      - ./input:/app/input
+      - ./output:/app/output
+      - replace_user_data:/app/user
+      - replace_browser_storage:/root/.local/share
+
+volumes:
+  replace_user_data:
+  replace_browser_storage:

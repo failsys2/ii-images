@@ -1,0 +1,26 @@
+site:
+  title: ii-images
+  tagline: Картинки на ноутбуке
+
+behavior:
+  locale: ru
+  queue:
+    max_size: 10
+
+thermal:
+  enabled: true
+  max_temp: 78
+  cool_threshold: 72
+  poll_interval: 5
+
+modules:
+  gen:
+    enabled: true
+    manifest: /workspace/gen/module.yaml
+  replace:
+    enabled: true
+    manifest: /workspace/replace/module.yaml
+  # upscale — заглушка, пока не реализован
+  upscale:
+    enabled: false
+    manifest: /workspace/upscale/module.yaml

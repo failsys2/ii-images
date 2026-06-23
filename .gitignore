@@ -1,0 +1,24 @@
+# модели и артефакты — не в git
+models/*
+!models/.gitkeep
+custom_nodes/*
+!custom_nodes/README.md
+**/output/*.png
+**/output/*.log
+**/input/upload*
+
+# env / секреты
+.env
+*.env.local
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# node — только если кто-то нарушит rule
+node_modules/
+package-lock.json
+
+# os
+.DS_Store

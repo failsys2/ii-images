@@ -1,0 +1,10 @@
+id: upscale
+title: Апскейл
+description: Увеличение разрешения (скоро)
+type: comfy_gen
+comfy_url: http://127.0.0.1:8190
+compose_dir: upscale
+needs_image: true
+profiles:
+  fast: { label: Быстро, eta_min: 5 }
+example_prompts: []

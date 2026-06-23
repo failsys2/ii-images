@@ -1,0 +1,5 @@
+# Тестовые фоны для portrait_test.png (контровой свет — match rim light in prompt)
+input/portrait_test.png|tropical beach at golden hour, warm backlight from above, palm trees, shallow depth of field
+input/portrait_test.png|cyberpunk server room with blue LED racks, cool ambient fill light on face, cinematic
+input/portrait_test.png|stormy ocean with distant cargo ship, dramatic overcast sky, rim light on hair from above
+input/portrait_test.png|medieval castle courtyard at dusk, soft diffused light, stone arches background

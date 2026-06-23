@@ -1,0 +1,25 @@
+services:
+  comfyui-gen:
+    container_name: comfyui-gen-server
+    image: ii-images-comfyui-server:latest
+    restart: unless-stopped
+    network_mode: host
+    deploy:
+      resources:
+        limits:
+          cpus: "${COMFY_CPU_LIMIT:-18.0}"
+    environment:
+      - http_proxy=${http_proxy:-}
+      - https_proxy=${https_proxy:-}
+      - HF_TOKEN=${HF_TOKEN:-}
+    volumes:
+      - ../models:/app/models
+      - ../custom_nodes:/app/custom_nodes
+      - ./output:/app/output
+      - ./docker/download_models.py:/app/scripts/download_models.py:ro
+      - gen_user_data:/app/user
+      - gen_browser_storage:/root/.local/share
+
+volumes:
+  gen_user_data:
+  gen_browser_storage:
