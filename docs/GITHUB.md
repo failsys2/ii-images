@@ -36,3 +36,35 @@ Do not commit tokens or `.env` with real secrets.
 ## CI
 
 Push to `main` runs `.github/workflows/test.yml` (UI smoke tests in Docker).
+
+## Branch ruleset (protect main)
+
+**Важно:** в public repo и так **не может** пушить кто угодно — только collaborators. Ruleset добавляет: PR вместо прямого push, CI перед merge, запрет force-push и удаления `main`.
+
+### Import (ты на этом экране)
+
+1. Settings → Rules → **Rulesets** → **Import a ruleset**
+2. Файл: [`.github/rulesets/protect-main.json`](../.github/rulesets/protect-main.json) из репо  
+   или скачай raw с GitHub
+3. Enforcement: **Active**
+4. Save
+
+### Что внутри
+
+| Правило | Эффект |
+|---------|--------|
+| pull_request (0 reviews) | в `main` только через merge PR |
+| required_status_checks `ui-smoke` | CI зелёный |
+| non_fast_forward | без force push |
+| deletion | нельзя удалить main |
+
+### Как работать solo после ruleset
+
+```bash
+git checkout -b fix/something
+git push -u origin fix/something
+gh pr create --fill
+gh pr merge --merge   # после зелёного CI
+```
+
+Bypass: Settings → Rulesets → добавь себя в bypass (если заебёт PR на каждый мелкий фикс).
