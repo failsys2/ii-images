@@ -25,9 +25,14 @@ jobs:
           exit 1
 
       - name: Run tests in container
-        env:
-          UI_URL_LAN: http://127.0.0.1:8080
         run: |
+          LAN_IP=$(ip -4 -o addr show scope global 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -1)
+          if [[ -z "$LAN_IP" ]]; then
+            LAN_IP=$(hostname -I | awk '{print $1}')
+          fi
+          export UI_URL_LAN="http://${LAN_IP}:8080"
+          echo "UI_URL_LAN=$UI_URL_LAN"
+          curl -sf "$UI_URL_LAN/api/config" || echo "LAN IP unreachable — LAN tests will skip"
           cd tests
           docker compose build test
           docker compose run --rm test

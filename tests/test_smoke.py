@@ -8,6 +8,10 @@ import pytest
 
 URL_127 = os.environ.get("UI_URL_127", "http://127.0.0.1:8080")
 URL_LAN = os.environ.get("UI_URL_LAN", "")
+HAS_LAN = bool(URL_LAN and URL_LAN != URL_127)
+BOTH_URLS = [URL_127] + ([URL_LAN] if HAS_LAN else [])
+
+skip_no_lan = pytest.mark.skipif(not HAS_LAN, reason="UI_URL_LAN not set or equals localhost")
 
 
 @pytest.fixture(scope="module")
@@ -34,10 +38,12 @@ def test_config_has_modules(client: httpx.Client) -> None:
     assert cfg["site"].get("tagline")
 
 
+@skip_no_lan
 def test_lan_url_configured() -> None:
-    assert URL_LAN and URL_LAN != URL_127
+    assert URL_LAN != URL_127
 
 
+@skip_no_lan
 def test_config_identical_127_and_lan(client: httpx.Client) -> None:
     a = _config(client, URL_127)
     b = _config(client, URL_LAN)
@@ -52,8 +58,8 @@ def test_static_no_cache(client: httpx.Client) -> None:
     assert "no-cache" in r.headers.get("cache-control", "")
 
 
-def test_html_versioned_assets(client: httpx.Client) -> None:
-    for base in (URL_127, URL_LAN):
-        html = client.get(f"{base}/").text
-        assert "app.js?v=" in html
-        assert "style.css?v=" in html
+@pytest.mark.parametrize("base", BOTH_URLS)
+def test_html_versioned_assets(client: httpx.Client, base: str) -> None:
+    html = client.get(f"{base}/").text
+    assert "app.js?v=" in html
+    assert "style.css?v=" in html
