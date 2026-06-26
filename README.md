@@ -1,70 +1,87 @@
 # ii-images
 
-Self-hosted image stack on **ComfyUI (CPU)**: text-to-image, portrait background replacement, modular web UI for LAN.
+Модульный стек картинок на ComfyUI (CPU-first): генерация, замена фона, улучшение портретов, веб-UI.
 
-```
-┌─────────┐     ┌─────────┐
-│   gen   │     │ replace │   ← one ComfyUI at a time on CPU
-│  :8188  │     │  :8189  │
-└────┬────┘     └────┬────┘
-     │    module.yaml │
-     └───────┬────────┘
-             ▼
-        ┌─────────┐
-        │   ui    │  :8080 — queue, gallery, guests
-        └─────────┘
-```
+| Модуль | Порт | Назначение |
+|--------|------|------------|
+| `gen/` | 8188 | FLUX — картинка из текста |
+| `replace/` | 8189 | Портрет + новый фон |
+| `upgrade/` | 8190 | Улучшение портрета (ореолы, кожа) |
+| `ui/` | 8080 | Веб-морда, очередь, LAN |
+| `stack/` | — | `compose.sh up gen ui` |
 
-## Requirements
+**Не гонять gen, replace и upgrade одновременно** — один ComfyUI на CPU.
 
-- Linux, Docker, ~16 GB+ RAM (tested on AMD Strix Halo, 24 cores, CPU-only)
-- Model weights ~10–15 GB download (not in repo)
-- LAN optional; no cloud, no auth on UI (trust your network)
+## Лицензия
 
-## Quick start
+Код репозитория: **GNU AGPLv3** ([LICENSE](LICENSE)). B2B / SaaS без открытия исходников — отдельная коммерческая лицензия у правообладателя.
+
+Модели и custom nodes — свои лицензии (см. ниже).
+
+## Быстрый старт
 
 ```bash
-git clone https://github.com/YOUR_USER/ii-images.git
-cd ii-images
-./scripts/setup.sh
-
-cp .env.example .env   # optional proxy / HF_TOKEN
-
+# генерация
 cd gen && docker compose up -d
-./scripts/download_models.sh
 
-cd ../ui && docker compose up -d --build
-# http://127.0.0.1:8080  or  http://<your-lan-ip>:8080
+# или замена фона
+cd replace && docker compose up -d && ./scripts/setup_container.sh
+
+# или улучшение портрета
+cd upgrade && docker compose up -d
+
+# UI
+cd ui && docker compose up -d --build
+# http://127.0.0.1:8080  или  http://<LAN-IP>:8080
 ```
 
-**Do not run `gen` and `replace` ComfyUI together** on CPU — pick one module.
+Модели: `models/` (общие, не в git). Образ: `ii-images-comfyui-server:latest`.
 
-## Modules
+## Модели — соглашения и HF token
 
-| Path | Port | What |
-|------|------|------|
-| `gen/` | 8188 | FLUX schnell GGUF — image from prompt |
-| `replace/` | 8189 | Portrait + new background (BiRefNet + FLUX) |
-| `ui/` | 8080 | Web UI, shared queue, thermal gate |
-| `stack/` | — | `./compose.sh up gen ui` helper |
+Перед первым скачиванием на **новой машине**:
 
-## Tests
+| Модель | Репозиторий | Нужно принять лицензию на HF? |
+|--------|-------------|-------------------------------|
+| FLUX.1 schnell (VAE, weights) | `black-forest-labs/FLUX.1-schnell` | **Да** — Accept license на странице модели |
+| FLUX schnell GGUF | `city96/FLUX.1-schnell-gguf` | Обычно нет (проверь страницу) |
+| CLIP/T5 encoders | `comfyanonymous/flux_text_encoders` | Нет |
+| Realism LoRA | `Shakker-Labs/FLUX.1-dev-LoRA-Realism` | **Да** — gated, нужен `HF_TOKEN` |
+| UltraSharp upscale | `Kim2091/UltraSharp` | Нет |
+| BiRefNet (replace) | bundled в `models/BiRefNet/` | См. `ComfyUI_BiRefNet_ll` |
 
-Host stays clean — everything in Docker:
+Шаги для gated:
+
+1. Зарегистрироваться на [huggingface.co](https://huggingface.co)
+2. На странице модели нажать **Accept license**
+3. Settings → Access Tokens → Read token
+4. В `gen/.env` или `replace/.env`: `HF_TOKEN=hf_...`
+5. `./scripts/download_models.sh` (внутри Docker)
+
+Если модели **уже на диске** в `models/` — token не нужен.
+
+## UI
+
+- Промпты на **русском** переводятся в английский **офлайн** (argostranslate в контейнере UI)
+- Миниатюры в очереди (исходное / итоговое фото)
+- Инструкция к каждому модулю — блок «Как пользоваться»
+- `behavior.queue.max_active_modules` — сколько модулей одновременно в очереди (по умолчанию 1)
+- `behavior.queue.max_recent` — сколько завершённых задач хранить в памяти
+
+## Тесты
+
+Только в Docker — на хост ничего не ставим:
 
 ```bash
-cd ui && docker compose up -d --build
-cd ../tests && ./run.sh
+cd tests && ./run.sh
 ```
 
-## Docs
+## Документация
 
-- [Setup guide](docs/SETUP.md)
-- [Models](docs/MODELS.md)
-- [UI module contract](ui/MODULE.md)
-- [Contributing](docs/GITHUB.md)
+Obsidian: `ii-images/`, `ii-images-gen/`, `ii-images-replace/`, `ii-images-ui/`.
 
-## License
+Контракт модулей для UI: `ui/MODULE.md`.
 
-MIT — scripts, UI, workflows in this repo.  
-ComfyUI and third-party custom nodes have their own licenses.
+## LAN и браузер
+
+`http://<LAN-IP>:8080` — не secure context. Wake Lock не работает; `crypto.randomUUID` — с fallback (см. `ui/static/app.js`).

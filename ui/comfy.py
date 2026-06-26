@@ -40,6 +40,8 @@ def parse_profiles_env(path: Path) -> dict[str, dict]:
                 "upscale": parts[3] == "yes",
                 "mode": parts[4] if len(parts) > 4 else "composite",
             }
+            if len(parts) > 5:
+                out[name]["denoise"] = float(parts[5])
     return out
 
 
@@ -124,6 +126,33 @@ def build_replace_payload(
         wf["4"]["inputs"]["height"] = h
         wf["28"]["inputs"]["seed"] = seed + 1
         wf["28"]["inputs"]["scheduler"] = "sgm_uniform"
+    return {"prompt": wf}
+
+
+def build_upgrade_payload(
+    image_file: str,
+    prompt: str,
+    profile: str,
+    prefix: str,
+    seed: int,
+    module_dir: str = "upgrade",
+) -> dict:
+    cfg = WORKSPACE / module_dir / "config/profiles.env"
+    profiles = parse_profiles_env(cfg)
+    p = profiles.get(profile, profiles.get("balanced", {"w": 1024, "h": 1024, "steps": 6, "denoise": 0.35}))
+    base = prompt.strip() or parse_suffix(cfg, "DEFAULT_PROMPT")
+    suffix = parse_suffix(cfg, "QUALITY_SUFFIX")
+    wf = json.loads((WORKSPACE / module_dir / "workflows/portrait_refine.json").read_text())
+    wf = json.loads(json.dumps(wf))
+    wf["3"]["inputs"]["text"] = base + suffix
+    wf["5"]["inputs"]["seed"] = seed
+    wf["5"]["inputs"]["steps"] = p["steps"]
+    wf["5"]["inputs"]["denoise"] = p.get("denoise", 0.35)
+    wf["5"]["inputs"]["scheduler"] = "sgm_uniform"
+    wf["10"]["inputs"]["filename_prefix"] = prefix
+    wf["20"]["inputs"]["image"] = image_file
+    wf["22"]["inputs"]["width"] = p["w"]
+    wf["22"]["inputs"]["height"] = p["h"]
     return {"prompt": wf}
 
 

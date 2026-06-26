@@ -26,6 +26,11 @@
       <span id="module-stats" class="muted"></span>
     </div>
 
+    <details id="module-help" class="module-help hidden">
+      <summary>Как пользоваться</summary>
+      <div id="module-help-body" class="help-body"></div>
+    </details>
+
     <div class="field">
       <span class="field-label">Профиль</span>
       <select id="profile"></select>
@@ -41,7 +46,7 @@
     </div>
 
     <div class="field">
-      <span class="field-label">Описание</span>
+      <span class="field-label" id="prompt-label">Описание</span>
       <textarea id="prompt" rows="4" placeholder="Что нарисовать или какой фон…"></textarea>
     </div>
 
@@ -67,7 +72,6 @@
     </div>
     <div id="queue-current" class="queue-current hidden">
       <div class="queue-label">Сейчас</div>
-      <div id="queue-current-text" class="queue-prompt"></div>
       <div id="queue-timer" class="queue-timer">0:00</div>
     </div>
     <ul id="queue-list" class="queue-list"></ul>
