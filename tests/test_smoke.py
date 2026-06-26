@@ -35,7 +35,15 @@ def test_ui_reachable(client: httpx.Client) -> None:
 def test_config_has_modules(client: httpx.Client) -> None:
     cfg = _config(client, URL_127)
     assert "gen" in cfg["modules"]
+    assert "upgrade" in cfg["modules"]
     assert cfg["site"].get("tagline")
+    assert cfg["queue"].get("max_recent", 0) >= 1
+    assert cfg["behavior"].get("translate_prompts") is True
+
+
+def test_thumb_404_for_missing(client: httpx.Client) -> None:
+    r = client.get(f"{URL_127}/api/thumb/gen/output/nonexistent.png")
+    assert r.status_code == 404
 
 
 @skip_no_lan

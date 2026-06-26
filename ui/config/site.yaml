@@ -4,8 +4,13 @@ site:
 
 behavior:
   locale: ru
+  translate_prompts: true
+  gallery:
+    max_items: 20
   queue:
     max_size: 10
+    max_recent: 20
+    max_active_modules: 1
 
 thermal:
   enabled: true
@@ -20,7 +25,9 @@ modules:
   replace:
     enabled: true
     manifest: /workspace/replace/module.yaml
-  # upscale — заглушка, пока не реализован
+  upgrade:
+    enabled: true
+    manifest: /workspace/upgrade/module.yaml
   upscale:
     enabled: false
     manifest: /workspace/upscale/module.yaml

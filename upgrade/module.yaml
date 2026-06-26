@@ -1,0 +1,30 @@
+id: upgrade
+title: Улучшить портрет
+description: Исправление дефектов кожи, ореолов и артефактов
+type: comfy_upgrade
+comfy_url: http://127.0.0.1:8190
+container: comfyui-upgrade-server
+compose_dir: upgrade
+needs_image: true
+optional_prompt: true
+exclusive_group: comfy
+input_mount: /workspace/upgrade/input
+output_mount: /workspace/upgrade/output
+help: |
+  Загрузи портрет (после замены фона или оригинал). Промпт **необязателен** — без него ПО само ищет и убирает типичные дефекты (ореолы, пятна кожи).
+
+  **Профили:**
+  - *Строго* — минимальные правки, сохранить максимум оригинала
+  - *Сбалансированно* — дефолт
+  - *Реализм* — чуть сильнее выравнивание кожи и света
+  - *Фантазия* — больше творческой перерисовки (осторожно)
+
+  Промпт на русском автоматически переводится в английский (офлайн).
+profiles:
+  strict: { label: Строго, eta_min: 6 }
+  balanced: { label: Сбалансированно, eta_min: 10 }
+  realism: { label: Реализм, eta_min: 12 }
+  fantasy: { label: Фантазия, eta_min: 15 }
+example_prompts:
+  - remove green halo around hair, natural skin
+  - soft studio portrait, even skin tone

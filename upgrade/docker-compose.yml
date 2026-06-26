@@ -1,0 +1,26 @@
+services:
+  comfyui-upgrade:
+    container_name: comfyui-upgrade-server
+    image: ii-images-comfyui-server:latest
+    restart: unless-stopped
+    network_mode: host
+    entrypoint: ["python3", "main.py", "--listen", "0.0.0.0", "--port", "8190", "--cpu"]
+    deploy:
+      resources:
+        limits:
+          cpus: "${COMFY_CPU_LIMIT:-18.0}"
+    environment:
+      - http_proxy=http://127.0.0.1:12334
+      - https_proxy=http://127.0.0.1:12334
+      - HF_TOKEN=${HF_TOKEN:-}
+    volumes:
+      - ../models:/app/models
+      - ../custom_nodes:/app/custom_nodes
+      - ./input:/app/input
+      - ./output:/app/output
+      - upgrade_user_data:/app/user
+      - upgrade_browser_storage:/root/.local/share
+
+volumes:
+  upgrade_user_data:
+  upgrade_browser_storage:

@@ -13,6 +13,10 @@ profiles:
   fast: { label: Быстро, eta_min: 8 }
   balanced: { label: Сбалансированно, eta_min: 15 }
   quality: { label: Качество, eta_min: 25 }
+help: |
+  Загрузи портрет, опиши **новый фон** (английский лучше; русский переводится офлайн).
+
+  **Быстро** — композит без перерисовки краёв. **Сбалансированно** — + сглаживание ореола. **Качество** — inpaint фона.
 example_prompts:
   - tropical beach at golden hour, warm backlight from above
   - cyberpunk server room, blue LED ambient light

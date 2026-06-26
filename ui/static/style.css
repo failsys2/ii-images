@@ -226,6 +226,43 @@ button#go:disabled { opacity: 0.45; cursor: not-allowed; }
 }
 .row-meta { margin-bottom: 0.5rem; font-size: 0.85rem; }
 
+.module-help {
+  margin-bottom: 0.85rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.module-help summary {
+  cursor: pointer;
+  color: var(--accent);
+  margin-bottom: 0.35rem;
+}
+.help-body {
+  white-space: pre-wrap;
+  line-height: 1.4;
+  padding: 0.35rem 0 0.5rem;
+}
+
+.queue-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+.queue-thumb {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+  background: var(--bg);
+}
+.queue-card.with-thumb {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+}
+.queue-card-body { flex: 1; min-width: 0; }
+
+
 .load-error {
   background: #3d2020;
   border: 1px solid var(--danger);

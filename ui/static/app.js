@@ -87,6 +87,19 @@ function renderTabs() {
   }
 }
 
+function renderHelp(m) {
+  const box = $("module-help");
+  const body = $("module-help-body");
+  const text = (m.help || "").trim();
+  if (!text) {
+    box.classList.add("hidden");
+    return;
+  }
+  body.textContent = text;
+  box.classList.remove("hidden");
+  box.open = false;
+}
+
 function selectModule(id) {
   const m = config.modules[id];
   if (!m?.enabled) return;
@@ -97,6 +110,7 @@ function selectModule(id) {
   $("module-stats").textContent = m.comfy_alive
     ? `Обработано этим модулем: ${m.images_done ?? 0} PNG`
     : "ComfyUI не запущен — задачи не примутся";
+  renderHelp(m);
   const prof = $("profile");
   prof.innerHTML = "";
   (m.profiles_ui || []).forEach((p) => {
@@ -109,6 +123,11 @@ function selectModule(id) {
   prof.onchange = updateEta;
   updateEta();
   $("upload-wrap").classList.toggle("hidden", !m.needs_image);
+  const opt = m.optional_prompt;
+  $("prompt-label").textContent = opt ? "Описание (необязательно)" : "Описание";
+  $("prompt").placeholder = opt
+    ? "Пусто — авто-исправление дефектов. Или свой промпт (RU→EN офлайн)…"
+    : "Что нарисовать или какой фон… (русский переводится офлайн)";
   uploadedName = null;
   $("preview").classList.add("hidden");
   $("file-label").textContent = "Перетащи фото или нажми";
@@ -148,7 +167,8 @@ function updateGoButton() {
 }
 
 async function loadGallery() {
-  const r = await fetch("/api/gallery?limit=20");
+  const limit = config?.behavior?.gallery?.max_items || 20;
+  const r = await fetch(`/api/gallery?limit=${limit}`);
   const items = await r.json();
   const g = $("gallery");
   g.innerHTML = "";
@@ -215,6 +235,17 @@ function updateWakeLock() {
   else wakeLockOff();
 }
 
+function queueThumb(j) {
+  const url = j.thumb_url || j.input_thumb_url;
+  if (!url) return null;
+  const img = document.createElement("img");
+  img.className = "queue-thumb";
+  img.src = url;
+  img.alt = "";
+  img.loading = "lazy";
+  return img;
+}
+
 function renderQueue(q) {
   queueData = q;
   const pending = q.pending || 0;
@@ -225,8 +256,17 @@ function renderQueue(q) {
   const curEl = $("queue-current");
   if (cur && ["running", "cooling"].includes(cur.status)) {
     curEl.classList.remove("hidden");
+    curEl.innerHTML = "";
+    const row = document.createElement("div");
+    row.className = "queue-row";
+    const th = queueThumb(cur);
+    if (th) row.appendChild(th);
+    const body = document.createElement("div");
     const temp = cur.status === "cooling" ? ` · ${cur.temp_c || "?"}°C` : "";
-    $("queue-current-text").textContent = `${cur.prompt}${temp}`;
+    const tr = cur.translated ? " · переведено" : "";
+    body.innerHTML = `<div class="queue-prompt">${cur.prompt}${tr}${temp}</div>`;
+    row.appendChild(body);
+    curEl.appendChild(row);
     const started = cur.started_at || cur.created;
     const elapsed = Date.now() / 1000 - started;
     $("queue-timer").textContent = fmtElapsed(elapsed);
@@ -238,7 +278,14 @@ function renderQueue(q) {
   list.innerHTML = "";
   (q.queued || []).forEach((j, i) => {
     const li = document.createElement("li");
-    li.innerHTML = `<span class="queue-pos">#${i + 1}</span><span class="queue-prompt">${j.prompt}</span>`;
+    li.className = "queue-row";
+    const th = queueThumb(j);
+    if (th) li.appendChild(th);
+    const span = document.createElement("span");
+    span.className = "queue-prompt";
+    span.style.flex = "1";
+    span.textContent = `#${i + 1} ${j.prompt}`;
+    li.appendChild(span);
     if (j.client_id === clientId) {
       const btn = document.createElement("button");
       btn.className = "btn-cancel";
@@ -289,7 +336,11 @@ $("stop").onclick = async () => {
 
 $("go").onclick = async () => {
   const prompt = $("prompt").value.trim();
-  if (!prompt || !currentModule) return;
+  if (!currentModule) return;
+  if (!prompt && !currentModule.optional_prompt) {
+    $("status").textContent = "Нужен промпт";
+    return;
+  }
   if (currentModule.needs_image && !uploadedName) {
     $("status").textContent = "Сначала загрузи фото";
     return;

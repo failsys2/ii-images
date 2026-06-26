@@ -12,14 +12,16 @@ from typing import Any
 import httpx
 import yaml
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from pydantic import BaseModel
 
 import comfy
+import translate
 
 WORKSPACE = Path(os.environ.get("WORKSPACE", "/workspace"))
 SITE_CONFIG = Path(os.environ.get("SITE_CONFIG", "/app/config/site.yaml"))
 STATIC = Path(__file__).parent / "static"
+THUMB_SIZE = 96
 
 app = FastAPI(title="ii-images UI")
 
@@ -87,6 +89,68 @@ def _max_queue() -> int:
     return int(_queue_cfg().get("max_size", 10))
 
 
+def _max_recent() -> int:
+    return int(_queue_cfg().get("max_recent", 20))
+
+
+def _max_active_modules() -> int:
+    return int(_queue_cfg().get("max_active_modules", 1))
+
+
+def _gallery_limit() -> int:
+    return int(load_site().get("behavior", {}).get("gallery", {}).get("max_items", 20))
+
+
+def _active_modules() -> set[str]:
+    active: set[str] = set()
+    for j in _jobs.values():
+        if j.get("status") in ("queued", "running", "cooling"):
+            active.add(j["module"])
+    return active
+
+
+def _prune_jobs() -> None:
+    max_recent = _max_recent()
+    terminal = [
+        (jid, j)
+        for jid, j in _jobs.items()
+        if j["status"] in ("done", "cancelled", "error")
+    ]
+    terminal.sort(
+        key=lambda x: x[1].get("finished_at") or x[1].get("created", 0),
+        reverse=True,
+    )
+    keep = {jid for jid, _ in terminal[:max_recent]}
+    active = {
+        jid
+        for jid, j in _jobs.items()
+        if j["status"] in ("queued", "running", "cooling")
+    }
+    for jid in list(_jobs.keys()):
+        if jid not in keep and jid not in active and jid != _current:
+            del _jobs[jid]
+
+
+def _thumb_bytes(path: Path) -> bytes | None:
+    if not path.is_file():
+        return None
+    from PIL import Image
+    import io
+
+    with Image.open(path) as im:
+        im = im.convert("RGB")
+        im.thumbnail((THUMB_SIZE, THUMB_SIZE), Image.Resampling.LANCZOS)
+        buf = io.BytesIO()
+        im.save(buf, format="JPEG", quality=75, optimize=True)
+        return buf.getvalue()
+
+
+def _maybe_translate(prompt: str) -> tuple[str, bool]:
+    if not load_site().get("behavior", {}).get("translate_prompts", True):
+        return prompt, False
+    return translate.translate_ru_en(prompt)
+
+
 def _pending_count() -> int:
     return sum(
         1
@@ -143,11 +207,12 @@ class JobRequest(BaseModel):
 
 
 def _job_public(j: dict) -> dict:
+    mid = j["module"]
     out = {
         "id": j["id"],
         "module": j["module"],
         "profile": j["profile"],
-        "prompt": j.get("prompt", "")[:120],
+        "prompt": (j.get("prompt_original") or j.get("prompt", ""))[:120],
         "status": j["status"],
         "created": j["created"],
         "started_at": j.get("started_at"),
@@ -155,11 +220,15 @@ def _job_public(j: dict) -> dict:
         "position": j.get("position"),
         "temp_c": j.get("temp_c"),
         "error": j.get("error"),
+        "translated": j.get("translated", False),
     }
+    if j.get("image_name"):
+        out["input_thumb_url"] = f"/api/thumb/{mid}/input/{j['image_name']}"
     if j.get("status") == "done" and j.get("images"):
-        mid = j["module"]
         files = [img.get("filename") for img in j["images"] if img.get("filename")]
         out["result_urls"] = [f"/api/image/{mid}/{fn}" for fn in files]
+        if files:
+            out["thumb_url"] = f"/api/thumb/{mid}/output/{files[0]}"
     return out
 
 
@@ -192,6 +261,17 @@ def _build_payload(m: dict, req: JobRequest, prefix: str, seed: int) -> dict:
             seed,
             module_dir=m.get("compose_dir", "replace"),
         )
+    if mtype == "comfy_upgrade":
+        if not req.image_name:
+            raise HTTPException(400, "нужно фото")
+        return comfy.build_upgrade_payload(
+            req.image_name,
+            req.prompt,
+            req.profile,
+            prefix,
+            seed,
+            module_dir=m.get("compose_dir", "upgrade"),
+        )
     raise HTTPException(501, f"тип модуля не поддержан: {mtype}")
 
 
@@ -222,11 +302,12 @@ async def _run_job(job_id: str) -> None:
         return
 
     seed = comfy.new_seed()
-    prefix = f"ui_{comfy.slug(job['prompt'])}"
+    work_prompt = job.get("prompt_work", job.get("prompt", ""))
+    prefix = f"ui_{comfy.slug(work_prompt or 'auto')}"
     req = JobRequest(
         module=job["module"],
         profile=job["profile"],
-        prompt=job["prompt"],
+        prompt=work_prompt,
         image_name=job.get("image_name"),
     )
     try:
@@ -274,6 +355,7 @@ async def _run_job(job_id: str) -> None:
             job["status"] = "done"
             job["images"] = imgs
             job["finished_at"] = time.time()
+            _prune_jobs()
             return
         await asyncio.sleep(8)
 
@@ -383,7 +465,7 @@ async def api_queue_list():
         [_job_public(j) for j in _jobs.values() if j["status"] in ("done", "cancelled", "error")],
         key=lambda x: x.get("started_at") or x["created"],
         reverse=True,
-    )[:8]
+    )[:_max_recent()]
     return {
         "max_size": _max_queue(),
         "pending": _pending_count(),
@@ -394,7 +476,8 @@ async def api_queue_list():
 
 
 @app.get("/api/gallery")
-async def api_gallery(limit: int = 24):
+async def api_gallery(limit: int | None = None):
+    cap = limit if limit is not None else _gallery_limit()
     mods = load_modules()
     items = []
     for mid, m in mods.items():
@@ -411,7 +494,22 @@ async def api_gallery(limit: int = 24):
                 }
             )
     items.sort(key=lambda x: x["mtime"], reverse=True)
-    return items[:limit]
+    return items[:cap]
+
+
+@app.get("/api/thumb/{module_id}/{kind}/{filename}")
+async def api_thumb(module_id: str, kind: str, filename: str):
+    if kind not in ("input", "output") or ".." in filename or "/" in filename:
+        raise HTTPException(400)
+    mods = load_modules()
+    if module_id not in mods:
+        raise HTTPException(404)
+    sub = "input" if kind == "input" else "output"
+    path = WORKSPACE / mods[module_id].get("compose_dir", module_id) / sub / filename
+    data = _thumb_bytes(path)
+    if not data:
+        raise HTTPException(404)
+    return Response(content=data, media_type="image/jpeg", headers=_NO_CACHE)
 
 
 @app.get("/api/image/{module_id}/{filename}")
@@ -468,8 +566,23 @@ async def api_job(req: JobRequest):
 
     await _check_exclusive(req.module, mods)
 
+    prompt_raw = req.prompt.strip()
+    if not prompt_raw and not m.get("optional_prompt"):
+        raise HTTPException(400, "нужен промпт")
+
+    active = _active_modules()
+    max_mod = _max_active_modules()
+    if active and req.module not in active and len(active) >= max_mod:
+        raise HTTPException(
+            409,
+            f"Уже идёт работа в {', '.join(sorted(active))}. "
+            f"Одновременно модулей: {max_mod}.",
+        )
+
     if m.get("needs_image") and not req.image_name:
         raise HTTPException(400, "нужно фото")
+
+    prompt_work, translated = _maybe_translate(prompt_raw) if prompt_raw else ("", False)
 
     job_id = uuid.uuid4().hex[:10]
     async with _queue_lock:
@@ -478,7 +591,10 @@ async def api_job(req: JobRequest):
             "id": job_id,
             "module": req.module,
             "profile": req.profile,
-            "prompt": req.prompt.strip(),
+            "prompt": prompt_raw or "(авто)",
+            "prompt_original": prompt_raw or None,
+            "prompt_work": prompt_work,
+            "translated": translated,
             "image_name": req.image_name,
             "client_id": req.client_id,
             "status": "queued",

@@ -34,17 +34,27 @@ function statusRu(st) {
   }[st] || st;
 }
 
+function thumbImg(j) {
+  const url = j.thumb_url || j.input_thumb_url;
+  if (!url) return "";
+  return `<img class="queue-thumb" src="${url}" alt="" loading="lazy">`;
+}
+
 function card(j, { cancel = false, timer = false } = {}) {
   const div = document.createElement("div");
-  div.className = "queue-card" + (j.status === "running" || j.status === "cooling" ? " running" : "");
+  div.className = "queue-card with-thumb" + (j.status === "running" || j.status === "cooling" ? " running" : "");
   const mine = j.client_id && j.client_id === clientId;
   const elapsed = j.started_at ? fmtElapsed(Date.now() / 1000 - j.started_at) : "";
+  const tr = j.translated ? " · переведено" : "";
   div.innerHTML = `
-    <div>${j.prompt}</div>
-    <div class="meta">${j.module} · ${j.profile} · <span class="status-${j.status}">${statusRu(j.status)}</span>
-      ${timer && elapsed ? ` · ${elapsed}` : ""}
-      ${j.error ? ` · ${j.error}` : ""}
-      ${mine ? " · твоя" : ""}
+    ${thumbImg(j)}
+    <div class="queue-card-body">
+      <div>${j.prompt}</div>
+      <div class="meta">${j.module} · ${j.profile} · <span class="status-${j.status}">${statusRu(j.status)}</span>
+        ${timer && elapsed ? ` · ${elapsed}` : ""}
+        ${j.error ? ` · ${j.error}` : ""}
+        ${mine ? " · твоя" : ""}${tr}
+      </div>
     </div>`;
   if (cancel && mine && ["queued", "running", "cooling"].includes(j.status)) {
     const btn = document.createElement("button");
@@ -55,17 +65,17 @@ function card(j, { cancel = false, timer = false } = {}) {
       await fetch(`/api/queue/${j.id}`, { method: "DELETE" });
       refresh();
     };
-    div.appendChild(btn);
+    div.querySelector(".queue-card-body").appendChild(btn);
   }
   return div;
 }
 
 function listItem(j) {
   const li = document.createElement("li");
-  li.className = "queue-card";
+  li.className = "queue-card queue-row";
   const mine = j.client_id === clientId;
-  li.innerHTML = `<div>${j.prompt}</div>
-    <div class="meta">#${j.position || "?"} · ${j.module} · ${statusRu(j.status)}${mine ? " · твоя" : ""}</div>`;
+  li.innerHTML = `${thumbImg(j)}<div class="queue-card-body"><div>${j.prompt}</div>
+    <div class="meta">#${j.position || "?"} · ${j.module} · ${statusRu(j.status)}${mine ? " · твоя" : ""}</div></div>`;
   if (mine && j.status === "queued") {
     const btn = document.createElement("button");
     btn.className = "btn-cancel";
@@ -74,7 +84,7 @@ function listItem(j) {
       await fetch(`/api/queue/${j.id}`, { method: "DELETE" });
       refresh();
     };
-    li.appendChild(btn);
+    li.querySelector(".queue-card-body").appendChild(btn);
   }
   return li;
 }
